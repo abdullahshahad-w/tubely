@@ -90,13 +90,29 @@ func (cfg *apiConfig) handlerUploadVideo(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	ratio, err := GetVideoAspectRatio(tempFile.Name())
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "could not get the aspect ratio", err)
+		return
+	}
+
+	var aspectRatio string
+	switch ratio {
+	case "16:9":
+		aspectRatio = "landscape"
+	case "9:16":
+		aspectRatio = "portrait"
+	default:
+		aspectRatio = "other"
+	}
+
 	randBytes := make([]byte, 32)
 	if _, err = rand.Read(randBytes); err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Could not fill rand bytes", err)
 		return
 	}
 	randomFileStr := base64.RawURLEncoding.EncodeToString(randBytes)
-	fileName := fmt.Sprintf("%s.mp4", randomFileStr)
+	fileName := fmt.Sprintf("%s/%s.mp4",aspectRatio, randomFileStr)
 
 	objInputParams := s3.PutObjectInput{
 		Bucket: &cfg.s3Bucket,
